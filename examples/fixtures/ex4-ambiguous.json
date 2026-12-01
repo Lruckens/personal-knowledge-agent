@@ -1,0 +1,8 @@
+{"nuggets": [{
+  "title": "Atlas vendor may end on-prem support",
+  "body": "The Atlas vendor might drop support for the on-prem version next year; teams may need to look at alternatives.",
+  "tags": ["vendor"],
+  "suggested_scope": "project_team",
+  "confidence": 0.45,
+  "rationale": "Possibly relevant for planning, but based on hearsay."
+}]}

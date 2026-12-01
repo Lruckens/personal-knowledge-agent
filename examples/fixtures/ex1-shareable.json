@@ -1,0 +1,8 @@
+{"nuggets": [{
+  "title": "Run Postgres index migrations concurrently, outside the release window",
+  "body": "Adding indexes to large Postgres tables during a release can lock them. Use CREATE INDEX CONCURRENTLY and schedule index migrations outside the release window; in one team this reduced the deploy freeze from about 40 to 5 minutes over three releases.",
+  "tags": ["database", "deployment", "postgres"],
+  "suggested_scope": "department",
+  "confidence": 0.86,
+  "rationale": "Generic, reusable engineering practice with no people, secrets or client details."
+}]}

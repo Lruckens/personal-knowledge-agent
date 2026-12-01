@@ -1,0 +1,18 @@
+{"nuggets": [
+  {
+    "title": "Keep the on-call rota in the shared team calendar",
+    "body": "Keep the on-call rota in the shared team calendar rather than in someone's head, so cover is obvious when someone is away. Jonas Dekker set this up for the payments team.",
+    "tags": ["on-call", "team"],
+    "suggested_scope": "department",
+    "confidence": 0.8,
+    "rationale": "Reusable team practice."
+  },
+  {
+    "title": "Payments on-call cover this week",
+    "body": "Mia Novak is on sick leave until the 14th; Jonas Dekker covers payments on-call and can be reached on +49 151 2345 6789 or jonas.dekker@example.com.",
+    "tags": ["on-call"],
+    "suggested_scope": "project_team",
+    "confidence": 0.75,
+    "rationale": "Operational handover relevant to the team."
+  }
+]}

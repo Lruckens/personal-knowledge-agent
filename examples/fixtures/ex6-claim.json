@@ -1,0 +1,8 @@
+{"nuggets": [{
+  "title": "ARM CI runners are cheaper",
+  "body": "Switching CI runners to ARM is always 40% cheaper, guaranteed.",
+  "tags": ["ci-cd", "cost"],
+  "suggested_scope": "department",
+  "confidence": 0.7,
+  "rationale": "Cost tip relevant to other teams."
+}]}
