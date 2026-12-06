@@ -4,6 +4,7 @@
   brain review [--example ID | --file PATH]   capture -> nuggets -> warnings -> decide
   brain status                   what is private / shared / still draft
   brain audit [--tail N]         show the audit trail
+  brain view [--no-open]         read-only HTML page of the nuggets, by audience
 """
 
 from __future__ import annotations
@@ -12,8 +13,10 @@ import argparse
 import os
 import sys
 import textwrap
+import webbrowser
 from pathlib import Path
 
+from . import viewer
 from .models import Nugget, Scope, Severity, Status
 from .policy import PolicyError
 from .scrub import mask_secrets, scrub
@@ -209,6 +212,14 @@ def cmd_audit(brain: Brain, args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_view(brain: Brain, args: argparse.Namespace) -> int:
+    path = viewer.write(brain.store.home)
+    print(f"Viewer written to {path}")
+    if not args.no_open:
+        webbrowser.open(path.resolve().as_uri())
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="brain", description="Private-by-default personal knowledge agent")
     parser.add_argument("--home", default=os.environ.get("BRAIN_HOME", "brain-data"), help="data folder")
@@ -220,10 +231,12 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("status")
     a = sub.add_parser("audit")
     a.add_argument("--tail", type=int, default=30)
+    v = sub.add_parser("view", help="read-only HTML page of the nuggets")
+    v.add_argument("--no-open", action="store_true", help="write the page without opening a browser")
     args = parser.parse_args(argv)
 
     brain = Brain(Path(args.home), REPO / "examples")
-    handler = {"review": cmd_review, "examples": cmd_examples, "status": cmd_status, "audit": cmd_audit}[args.cmd]
+    handler = {"review": cmd_review, "examples": cmd_examples, "status": cmd_status, "audit": cmd_audit, "view": cmd_view}[args.cmd]
     try:
         return handler(brain, args)
     except KeyboardInterrupt:

@@ -17,7 +17,8 @@ uv run brain examples        # list the six synthetic notes
 uv run brain review          # guided flow: pick a note, review each nugget
 uv run brain status          # what is private / shared / still a draft
 uv run brain audit           # the audit trail
-uv run pytest -v             # 47 tests + 5 tracked known limitations (xfail)
+uv run brain view            # read-only HTML page of your nuggets, grouped by audience
+uv run pytest -v             # 52 tests + 5 tracked known limitations (xfail)
 ```
 
 Data goes to `./brain-data/` (git-ignored). Use `--home PATH` or `BRAIN_HOME` to change it.
@@ -47,6 +48,7 @@ note ─► raw/ (secrets masked) ─► Extractor ─► Detectors ─► Polic
 | `store.py` | Markdown files in an LLM-wiki layout: `raw/`, `drafts/`, `wiki/<scope>/`. The folder is the audience. |
 | `audit.py` | Append-only JSONL. Only allowlisted fields can be written, so nobody can log note text "for debugging". |
 | `service.py` | Runs a note through the pipeline. The CLI and the tests both use it. |
+| `viewer.py` | Read-only HTML snapshot of `wiki/` and `drafts/`. Escapes all nugget text, loads nothing from the network. |
 | `cli.py` | Guided, standard library only. Every prompt defaults to the safe answer. |
 
 See [docs/architecture.md](docs/architecture.md) for the data-flow diagram and state machine.
