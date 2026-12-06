@@ -10,7 +10,7 @@ from . import policy
 from .audit import AuditLog, sha256
 from .detectors import detect
 from .extractor import DefaultExtractor, Extractor
-from .models import Nugget, Person, Proposal, RiskHit, Scope, Severity
+from .models import Nugget, Person, Proposal, RiskHit, Scope, Severity, Status
 from .scrub import mask_secrets, scrub
 from .store import Store
 
@@ -28,11 +28,12 @@ class Brain:
         self.store = Store(home)
         self.audit = AuditLog(home / "audit.jsonl")
         self.examples_dir = examples_dir
-        self.people = load_people(examples_dir / "people.json")
+        # the synthetic directory, plus your own (<home>/people.json) so real names get scrubbed too
+        self.people = load_people(examples_dir / "people.json") + load_people(home / "people.json")
         self.extractor = extractor or DefaultExtractor(examples_dir / "fixtures")
 
     # --- capture + extract -----------------------------------------------------------
-    def ingest(self, text: str, input_id: str | None = None) -> tuple[str, list[Nugget]]:
+    def ingest(self, text: str, input_id: str | None = None, extractor: Extractor | None = None) -> tuple[str, list[Nugget]]:
         input_id = input_id or f"note-{sha256(text)[:8]}"
         masked, n_secrets = mask_secrets(text)
         self.store.save_raw(input_id, masked)
@@ -40,7 +41,7 @@ class Brain:
 
         note_risks = [r for r in detect(text, self.people) if r.category in NOTE_LEVEL]
         try:
-            proposals = self.extractor.extract(input_id, text)
+            proposals = (extractor or self.extractor).extract(input_id, text)
         except Exception as exc:  # fail safe: nothing proposed, nothing shared
             self.audit.record("extraction_failed", input_id=input_id, error=type(exc).__name__, actor="system")
             return input_id, []
@@ -65,6 +66,23 @@ class Brain:
             extractor=proposal.source, actor="system",
         )
         return n
+
+    def load(self, nugget_id: str) -> Nugget:
+        """Pick a draft up again in a later command. Only drafts exist on disk as data;
+        decided nuggets are final, so there is nothing to reload."""
+        d = self.store.load_draft(nugget_id)
+        if d is None:
+            raise KeyError(f"no draft with id {nugget_id!r} (already decided, or never proposed)")
+        hit = lambda r: RiskHit(r["category"], Severity(r["severity"]), r["why"], r["evidence"])  # noqa: E731
+        p = d["proposal"]
+        proposal = Proposal(p["title"], p["body"], tuple(p["tags"]), Scope.parse(p["suggested_scope"]),
+                            float(p["confidence"]), p["rationale"], p["source"])
+        return Nugget(
+            d["id"], d["input_id"], proposal, [hit(r) for r in d["risks"]], Scope.parse(d["ceiling"]),
+            Scope.parse(d["suggested"]), list(d["reasons"]), title=d["title"], body=d["body"],
+            tags=list(d["tags"]), status=Status.DRAFT, edited=bool(d["edited"]),
+            note_risks=[hit(r) for r in d["note_risks"]],
+        )
 
     # --- human actions ---------------------------------------------------------------
     def edit(self, n: Nugget, title: str | None = None, body: str | None = None, tags: list[str] | None = None) -> Nugget:

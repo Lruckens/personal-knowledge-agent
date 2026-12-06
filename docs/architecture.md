@@ -48,6 +48,6 @@ Decisions are final in this prototype. Withdrawing a shared nugget is a delibera
 - **The model suggests, the rules decide.** Swapping the fixture extractor for a local LLM changes
   the quality of suggestions, not the safety guarantees. `test_case5_injection_changes_nothing_by_itself`
   shows a fooled extractor having no effect.
-- **The policy is pure**, so all 52 tests run in under a second with no mocks of the file system.
+- **The policy is pure**, so all 67 tests run in under a second with no mocks of the file system.
 - **Markdown plus folders** keeps provenance readable: the original, the AI suggestion and the approved
   version are separate files, and you can inspect them in any editor (or Obsidian).

@@ -3,6 +3,7 @@
 `Extractor` is the seam where a local LLM (e.g. Ollama) could plug in later. Today:
 - FixtureExtractor: pre-generated "LLM-style" output for the shipped examples.
 - RuleExtractor: deterministic sentence picking for free text.
+- GivenExtractor: proposals handed in by an outside assistant (a Claude session), validated the same way.
 """
 
 from __future__ import annotations
@@ -83,6 +84,24 @@ class FixtureExtractor:
             return [parse_proposal(item, source="fixture") for item in raw["nuggets"]]
         except (OSError, ValueError, KeyError, TypeError) as exc:
             raise ExtractionError(f"fixture for {input_id} unusable: {exc}") from exc
+
+
+class GivenExtractor:
+    """Proposals written by an outside assistant. Same strict validation, same policy clamp."""
+
+    MAX = 5
+
+    def __init__(self, raw: object, source: str = "claude"):
+        self.raw, self.source = raw, source
+
+    def extract(self, input_id: str, text: str) -> list[Proposal]:
+        try:
+            items = self.raw["nuggets"]
+            if not isinstance(items, list) or not 1 <= len(items) <= self.MAX:
+                raise ValueError(f"expected 1 to {self.MAX} nuggets")
+            return [parse_proposal(item, source=self.source) for item in items]
+        except (ValueError, KeyError, TypeError) as exc:
+            raise ExtractionError(f"proposals unusable: {exc}") from exc
 
 
 def parse_proposal(item: dict, source: str) -> Proposal:

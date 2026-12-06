@@ -59,7 +59,7 @@ class Proposal:
     suggested_scope: Scope
     confidence: float  # 0..1, the extractor's own estimate
     rationale: str  # why the extractor suggested this scope
-    source: str  # "rules" | "fixture"
+    source: str  # "rules" | "fixture" | "claude"
 
 
 @dataclass(frozen=True)

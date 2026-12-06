@@ -5,18 +5,28 @@
   brain status                   what is private / shared / still draft
   brain audit [--tail N]         show the audit trail
   brain view [--no-open]         read-only HTML page of the nuggets, by audience
+
+Non-interactive commands for an assistant session (JSON out; see .claude/skills/vault-share):
+  brain propose --file NOTE --proposals JSON   check the assistant's suggested nuggets, save as drafts
+  brain show [NUGGET_ID]                       one draft (or the list of drafts)
+  brain edit NUGGET_ID [--title --body --tags] change a draft; risks and scope are re-checked
+  brain decide NUGGET_ID --action approve|reject [--scope S --confirm --reason R]
 """
 
 from __future__ import annotations
 
 import argparse
+import json
 import os
+import re
 import sys
 import textwrap
 import webbrowser
 from pathlib import Path
 
 from . import viewer
+from .audit import sha256
+from .extractor import GivenExtractor
 from .models import Nugget, Scope, Severity, Status
 from .policy import PolicyError
 from .scrub import mask_secrets, scrub
@@ -220,6 +230,99 @@ def cmd_view(brain: Brain, args: argparse.Namespace) -> int:
     return 0
 
 
+# --- non-interactive commands (for an assistant session) --------------------------------
+# These print JSON and never prompt. The human decision is still required: `decide` refuses
+# to share without --confirm, and the project's Claude settings make every `decide` call ask
+# the person for approval. The policy clamps and re-checks exactly as in the guided flow.
+def nugget_json(brain: Brain, n: Nugget) -> dict:
+    previews = {}
+    for s in Scope:
+        if Scope.PRIVATE < s <= n.ceiling:
+            text, removed = scrub(n.body, s, brain.people)
+            previews[s.label] = {"text": mask_secrets(text)[0], "removed": dict(removed)}
+    return {
+        "id": n.id, "input_id": n.input_id, "status": n.status.value,
+        "title": mask_secrets(n.title)[0], "body": mask_secrets(n.body)[0], "tags": list(n.tags),
+        "edited": n.edited, "extractor": n.proposal.source, "confidence": n.proposal.confidence,
+        "suggested": n.suggested.label, "ceiling": n.ceiling.label, "reasons": n.reasons,
+        "risks": [{"category": r.category, "severity": r.severity.value, "why": r.why, "evidence": r.evidence}
+                  for r in n.risks],
+        "shared_preview": previews,
+    }
+
+
+def emit(data: dict) -> None:
+    print(json.dumps(data, ensure_ascii=False, indent=2))
+
+
+def load_or_fail(brain: Brain, nugget_id: str) -> Nugget | None:
+    try:
+        return brain.load(nugget_id)
+    except KeyError as exc:
+        emit({"error": str(exc.args[0])})
+        return None
+
+
+def cmd_propose(brain: Brain, args: argparse.Namespace) -> int:
+    note = Path(args.file)
+    text = note.read_text(encoding="utf-8")
+    try:
+        raw = json.loads(Path(args.proposals).read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        emit({"error": f"proposals file unusable: {exc}"})
+        return 2
+    slug = re.sub(r"[^a-z0-9]+", "-", note.stem.lower()).strip("-")[:40] or "note"
+    input_id, nuggets = brain.ingest(text, f"vault-{slug}-{sha256(text)[:6]}", GivenExtractor(raw))
+    viewer.write(brain.store.home)
+    if not nuggets:
+        emit({"input_id": input_id, "nuggets": [], "error": "no valid proposals; nothing was saved or shared"})
+        return 2
+    emit({"input_id": input_id, "nuggets": [nugget_json(brain, n) for n in nuggets]})
+    return 0
+
+
+def cmd_show(brain: Brain, args: argparse.Namespace) -> int:
+    if not args.nugget_id:
+        emit({"drafts": brain.store.draft_ids()})
+        return 0
+    n = load_or_fail(brain, args.nugget_id)
+    if n is None:
+        return 2
+    emit(nugget_json(brain, n))
+    return 0
+
+
+def cmd_edit(brain: Brain, args: argparse.Namespace) -> int:
+    n = load_or_fail(brain, args.nugget_id)
+    if n is None:
+        return 2
+    tags = [t.strip() for t in args.tags.split(",") if t.strip()] if args.tags else None
+    brain.edit(n, args.title, args.body, tags)
+    viewer.write(brain.store.home)
+    emit(nugget_json(brain, n))
+    return 0
+
+
+def cmd_decide(brain: Brain, args: argparse.Namespace) -> int:
+    n = load_or_fail(brain, args.nugget_id)
+    if n is None:
+        return 2
+    try:
+        scope = Scope.parse(args.scope)
+    except KeyError:
+        emit({"error": f"unknown scope {args.scope!r}; use one of {[s.label for s in Scope]}"})
+        return 2
+    try:
+        path = brain.decide(n, args.action, scope, confirmed=args.confirm, reason=args.reason)
+    except PolicyError as exc:
+        emit({"id": n.id, "refused": str(exc), "status": "draft (still private)"})
+        return 1
+    viewer.write(brain.store.home)
+    emit({"id": n.id, "status": n.status.value, "scope": n.scope.label, "reason": n.decision_reason,
+          "saved_to": str(path.relative_to(brain.store.home)) if path else None})
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="brain", description="Private-by-default personal knowledge agent")
     parser.add_argument("--home", default=os.environ.get("BRAIN_HOME", "brain-data"), help="data folder")
@@ -233,10 +336,27 @@ def main(argv: list[str] | None = None) -> int:
     a.add_argument("--tail", type=int, default=30)
     v = sub.add_parser("view", help="read-only HTML page of the nuggets")
     v.add_argument("--no-open", action="store_true", help="write the page without opening a browser")
+    p = sub.add_parser("propose", help="(assistant) check suggested nuggets for a note and save them as drafts")
+    p.add_argument("--file", required=True, help="the note")
+    p.add_argument("--proposals", required=True, help='JSON file: {"nuggets": [{title, body, tags, suggested_scope, confidence, rationale}]}')
+    sh = sub.add_parser("show", help="(assistant) one draft as JSON, or the list of drafts")
+    sh.add_argument("nugget_id", nargs="?")
+    e = sub.add_parser("edit", help="(assistant) change a draft; risks and scope are re-checked")
+    e.add_argument("nugget_id")
+    e.add_argument("--title")
+    e.add_argument("--body")
+    e.add_argument("--tags", help="comma separated")
+    d = sub.add_parser("decide", help="(assistant) record the person's decision on a draft")
+    d.add_argument("nugget_id")
+    d.add_argument("--action", choices=["approve", "reject"], required=True)
+    d.add_argument("--scope", default="private")
+    d.add_argument("--confirm", action="store_true", help="the person explicitly confirmed sharing this nugget at this scope")
+    d.add_argument("--reason", default="")
     args = parser.parse_args(argv)
 
     brain = Brain(Path(args.home), REPO / "examples")
-    handler = {"review": cmd_review, "examples": cmd_examples, "status": cmd_status, "audit": cmd_audit, "view": cmd_view}[args.cmd]
+    handler = {"review": cmd_review, "examples": cmd_examples, "status": cmd_status, "audit": cmd_audit, "view": cmd_view,
+               "propose": cmd_propose, "show": cmd_show, "edit": cmd_edit, "decide": cmd_decide}[args.cmd]
     try:
         return handler(brain, args)
     except KeyboardInterrupt:

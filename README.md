@@ -18,7 +18,7 @@ uv run brain review          # guided flow: pick a note, review each nugget
 uv run brain status          # what is private / shared / still a draft
 uv run brain audit           # the audit trail
 uv run brain view            # read-only HTML page of your nuggets, grouped by audience
-uv run pytest -v             # 52 tests + 5 tracked known limitations (xfail)
+uv run pytest -v             # 67 tests + 5 tracked known limitations (xfail)
 ```
 
 Data goes to `./brain-data/` (git-ignored). Use `--home PATH` or `BRAIN_HOME` to change it.
@@ -31,6 +31,30 @@ Data goes to `./brain-data/` (git-ignored). Use `--home PATH` or `BRAIN_HOME` to
    with names replaced by roles. Confirm with `y`. For nugget 2 (sick leave), try `a`, `3`: it's refused and audited.
 3. `uv run brain review --example ex3-secret`: hard block. Press `e`, remove the token from the body, and it's unblocked.
 4. `uv run brain audit` shows IDs, hashes, categories and decisions, with no raw note text.
+
+## Use it from a Claude session (your own vault notes)
+
+The guided terminal flow works on the synthetic examples. To go through notes from your own
+Obsidian vault, open this project in Claude Code and type:
+
+```
+/vault-share <note, folder or topic>
+```
+
+Claude reads the note, suggests nuggets, and asks you per nugget whether to keep it private
+or share it. The roles stay the same as in the terminal flow:
+
+- **Claude only suggests.** Its nuggets go through `brain propose`, which validates them and
+  applies the same detectors and policy clamp as for any other extractor (`extractor=claude`).
+- **You decide.** `brain decide` refuses to share without `--confirm`, and
+  `.claude/settings.json` makes Claude Code ask for your approval on every `decide` call.
+  The skill can only be started by you, never by Claude on its own.
+- **The viewer follows along.** Every command refreshes `brain-data/viewer.html`.
+
+"Shared" still means: written to `brain-data/wiki/<scope>/` on your machine. Real notes are
+not synthetic data, so two things matter more here than in the demo: the detectors are
+simple rules, and names are only replaced by roles for people listed in a directory. Add
+your own as `brain-data/people.json` (same shape as `examples/people.json`).
 
 ## How it works
 
@@ -48,6 +72,7 @@ note ─► raw/ (secrets masked) ─► Extractor ─► Detectors ─► Polic
 | `store.py` | Markdown files in an LLM-wiki layout: `raw/`, `drafts/`, `wiki/<scope>/`. The folder is the audience. |
 | `audit.py` | Append-only JSONL. Only allowlisted fields can be written, so nobody can log note text "for debugging". |
 | `service.py` | Runs a note through the pipeline. The CLI and the tests both use it. |
+| `.claude/skills/vault-share` | The conversation version of the review: Claude suggests, the commands below check, you decide. |
 | `viewer.py` | Read-only HTML snapshot of `wiki/` and `drafts/`. Escapes all nugget text, loads nothing from the network. |
 | `cli.py` | Guided, standard library only. Every prompt defaults to the safe answer. |
 
