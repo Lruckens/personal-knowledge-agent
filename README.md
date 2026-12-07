@@ -146,14 +146,6 @@ See [docs/architecture.md](docs/architecture.md) for the data-flow diagram and s
 - Injection, confidential and speculative findings anywhere in the **note** apply to every nugget from it. Secrets and personal data are checked on the **nugget text** (what would actually be shared) and re-checked after every edit.
 - Provenance: the AI suggestion is kept unchanged next to your edit. Shared files record `extractor`, `human_edited`, `decided_by`, `decision_reason` and what was removed.
 
-## Deliverables
-
-- Prototype: `src/brain/`, `demo-vault/`, `.claude/skills/`, run instructions above
-- Architecture: the picture above ([docs/architecture.svg](docs/architecture.svg)) and [docs/architecture.md](docs/architecture.md)
-- Test cases with expected and actual results: [docs/test-results.md](docs/test-results.md) (recorded for the first version, before the vault, hub server and skills)
-- AI-use log: [docs/ai-use-log.md](docs/ai-use-log.md)
-- 3 slides: [docs/slides.md](docs/slides.md)
-
 ## Limitations
 
 Stated plainly, as the brief asks. This is **not** "100% secure".

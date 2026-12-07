@@ -1,7 +1,7 @@
 """The assignment's required test cases. Expected outcomes were written BEFORE running.
 
 Each row: example id -> per nugget (expected ceiling, expected suggested scope, risk categories
-that MUST be present). docs/test-results.md records the run.
+that MUST be present).
 """
 
 import pytest
