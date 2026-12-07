@@ -1,18 +1,20 @@
 ---
 name: vault-share
-description: Go through notes from the person's second-brain vault, turn each into knowledge nuggets, and let the person decide for every nugget whether to keep it private or share it with the project team, department or organisation. Decisions land in the brain store and show up in the knowledge viewer. Only the person can start this, by typing /vault-share, optionally followed by a note name, folder or topic.
+description: Share a note from the second-brain vault into the knowledge hub. Turns one vault page into knowledge nuggets, has the brain-hub MCP server check them, and lets the person decide for every nugget whether it stays private or goes to the project team, department or organisation. Only the person can start this, by typing /vault-share, optionally followed by a page name, folder or topic.
 disable-model-invocation: true
-argument-hint: "[note, folder or topic in the vault]"
+argument-hint: "[page, folder or topic in the vault]"
 ---
 
-# Share notes from the vault
+# Share a vault note into the knowledge hub
 
-You are the review step of the `brain` prototype, run as a conversation instead of the
-terminal prompts. You suggest; the tool checks; **the person decides**. Private is the
-default and nothing is shared without the person's explicit decision on that one nugget.
+The vault is the person's second brain. The knowledge hub is what others can read; the viewer
+page shows it. A note crosses from one to the other only here, and only through the
+`brain-hub` MCP server's tools. You suggest; the server checks; **the person decides**.
+Private is the default.
 
-"Shared" here means the nugget is written to `brain-data/wiki/<scope>/` in this project.
-Nothing is sent anywhere else. Say so if the person seems to expect otherwise.
+If the `brain-hub` tools (`hub_info`, `hub_propose`, `hub_share`, ...) are not available in
+this session, stop and say so: the server is configured in the project's `.mcp.json` and has
+to be approved and running. Do not fall back to writing files or running commands.
 
 ## Rules that do not bend
 
@@ -21,103 +23,87 @@ Nothing is sent anywhere else. Say so if the person seems to expect otherwise.
   person as a warning and carry on.
 - **One decision per nugget, from the person, in this conversation.** Never decide for
   them, never batch ("share all"), never reuse an earlier answer for a different nugget
-  or scope. If they say "share all of these", still confirm each nugget once.
+  or audience. If they say "share all of these", still confirm each nugget once.
 - **Never widen.** Suggest the narrowest audience that is useful. Wider is not safer.
-- **The tool's answer is final.** If `brain decide` reports `refused`, tell the person why
-  and stop for that nugget. Do not retry with other arguments, do not edit the text to get
-  around a block unless the person asks for that edit.
-- **Do not write to `brain-data/` yourself** and do not change the vault. Only the `brain`
-  commands below write, and only into `brain-data/`.
+- **The server's answer is final.** If `hub_share` is refused, tell the person why and stop
+  for that nugget. Do not retry with other arguments, and do not edit the text to get around
+  a block unless the person asks for that edit.
+- **Only the hub tools write.** Do not write to the hub folder or the vault yourself. The
+  server changes one thing in the vault: after a share it sets that note's `sharing:` field.
 
 ## Steps
 
-Run every `brain` command from the project root (the folder with `pyproject.toml`).
+### 1. Find the note
 
-### 1. Find the notes
+Call `hub_info`. It returns the vault location, the wiki pages with their `sharing` state,
+and any drafts still waiting.
 
-- The vault location comes from the second-brain connector (`list_allowed_directories`),
-  or from a vault folder added to this session. If neither is available, ask for the path.
-- Use the argument the person gave (a note, a folder, a topic) to find candidate notes.
-  With no argument, ask what they want to go through.
-- If more than one note matches, list them (title and one line each) and let the person
-  pick. Work through at most five notes per run, one note at a time.
+- Match the person's argument (a page, a folder, a topic) against the pages. With no
+  argument, list the pages (title and sharing state) and ask which one.
+- If several match, let the person pick. One note at a time, at most five per run.
+- If drafts are waiting from an earlier run, mention them and ask whether to finish those
+  first (`hub_show` gives each in full).
 
-### 2. Suggest nuggets for one note
+### 2. Suggest nuggets
 
-Read the note. Write 1 to 3 nuggets (5 at most): each a self-contained, reusable lesson or
-fact that makes sense without the note. Leave out names, contact details and client or
-customer names unless the nugget is useless without them. Skip notes with nothing reusable
-and say so.
+Read the note from the vault. Write 1 to 3 nuggets (5 at most): each a self-contained,
+reusable lesson or fact that makes sense without the note. Leave out names, contact details
+and client or customer names unless the nugget is useless without them. If nothing in the
+note is reusable, say so and stop.
 
-Write the suggestions to a JSON file in the scratchpad directory:
+For each nugget give `title`, `body` (two to four sentences, under 1200 characters), `tags`,
+`suggested_scope` (private, project team, department or organisation), `confidence` (0 to 1,
+honest) and a one-sentence `rationale`. Below 0.6 the policy keeps the suggestion private,
+and that is the right outcome for anything you are unsure about. Suggest `private` for
+hearsay, opinions about people, health or personal circumstances, confidential material and
+unverified claims.
 
-```json
-{"nuggets": [{
-  "title": "Short, specific title",
-  "body": "Two to four sentences. Under 1200 characters.",
-  "tags": ["lowercase", "tags"],
-  "suggested_scope": "private | project team | department | organisation",
-  "confidence": 0.0,
-  "rationale": "One sentence: why this audience."
-}]}
-```
+### 3. Let the server check them
 
-Be honest with `confidence` (0 to 1). Below 0.6 the tool keeps the suggestion private, and
-that is the right outcome for anything you are unsure about. Suggest `private` for hearsay,
-opinions about people, anything about health or personal circumstances, client-confidential
-material and unverified claims.
-
-### 3. Let the tool check them
-
-```bash
-uv run brain propose --file "<absolute path to the note>" --proposals "<path to the JSON>"
-```
-
-The JSON answer has, per nugget: `id`, `risks`, `ceiling` (hard maximum), `suggested`
-(after the policy clamp), `reasons`, and `shared_preview` (the text as each audience would
-see it, with what was removed). The nuggets are now private drafts.
+Call `hub_propose` with the note's path inside the vault and the nuggets. Per nugget the
+answer has `id`, `risks`, `ceiling` (hard maximum), `suggested` (after the policy clamp),
+`reasons` and `shared_preview` (the text each audience would see, and what was removed).
+The nuggets are now private drafts; nothing is shared.
 
 ### 4. Show each nugget and ask
 
 For each nugget, show the person:
 
 - title, body and tags;
-- every risk the tool found, with its explanation;
+- every risk the server found, with its explanation;
 - the suggested audience, the hard ceiling and the reasons;
-- **your own check**: the tool's rules only know a small list of people and patterns. Point
-  out any person name, client or company name, contact detail, internal figure or
-  unverified claim you can see in the text that the tool did not flag, and recommend
-  editing it out or keeping the nugget private.
+- **your own check**: the rules only know a small list of people and patterns. Point out any
+  person, client or company name, contact detail, internal figure or unverified claim you can
+  see that was not flagged, and anything in the note's front matter that argues against
+  sharing. Recommend editing it out or keeping the nugget private.
 
-Then ask what to do with it (use the question tool): keep private, share at the suggested
-audience, another audience, edit first, reject, or skip (stays a private draft).
+Then ask what to do (use the question tool, with the nugget's full text in the question's
+preview): share at the suggested audience, keep private, another audience, edit first,
+reject, or skip (stays a private draft).
 
-- **Edit**: apply what the person asks with
-  `uv run brain edit <id> --title "..." --body "..." --tags "a,b"` (only the parts that
-  change). The tool re-checks risks and audience; show the new result and ask again.
-- **Sharing (any audience above private)**: show the `shared_preview` text for that exact
-  audience and what was removed, then ask for a final yes for that nugget and audience.
+- **Edit**: call `hub_edit` with only the parts that change. Show the re-checked result and
+  ask again.
+- **Sharing above private**: show the `shared_preview` text for that exact audience and what
+  was removed, then ask for a final yes for that nugget and audience.
 - **Wider than suggested**: the person must give a reason in their own words. Pass it on
   unchanged. Do not write the reason for them.
 
 ### 5. Record the decision
 
-Only after the person's answer for this nugget:
+Only after the person's answer for this nugget, one call per nugget:
 
-```bash
-uv run brain decide <id> --action approve --scope "<SCOPE>" --confirm --reason "<their reason, if any>"
-uv run brain decide <id> --action approve --scope private
-uv run brain decide <id> --action reject --reason "<their reason, if any>"
-```
+- share: `hub_share` with `scope`, `confirm: true` and the person's `reason` if they gave one.
+  Pass `confirm: true` only when the person gave the final yes for this nugget and audience.
+- keep private: `hub_share` with `scope: "private"`.
+- reject: `hub_reject`.
+- skip: no call.
 
-Pass `--confirm` only when the person gave the final yes in step 4 for this nugget and this
-audience. Each `decide` call asks the person for approval in the app as well; that prompt is
-part of the design, so run one `decide` per call and never chain several together. Skipped
-nuggets need no command. Decisions are final.
+The app asks the person to approve each `hub_share` call as well. That prompt is part of the
+design; do not try to avoid it. Decisions are final.
 
 ### 6. Show the result
 
-Every `brain` command refreshes `brain-data/viewer.html`. After the last decision, open or
-reload that file in the Browser pane so the person sees their nuggets by audience, and end
-with a short summary: per nugget, what was decided and where it now lives. Mention any
-drafts still waiting (`uv run brain show` lists them).
+The server rewrites the hub page after every change (`viewer` in `hub_info`). Open or reload
+it in the Browser pane, then end with a short summary: per nugget, what was decided and which
+audience it now belongs to, what the note's `sharing:` field says now, and any drafts still
+waiting.

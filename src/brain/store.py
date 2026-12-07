@@ -79,7 +79,7 @@ class Store:
             },
             "risks": [_risk(r) for r in n.risks], "note_risks": [_risk(r) for r in n.note_risks],
             "ceiling": n.ceiling.label, "suggested": n.suggested.label,
-            "reasons": [_safe(r) for r in n.reasons],
+            "reasons": [_safe(r) for r in n.reasons], "source_ref": n.source_ref,
         }
         path.with_suffix(".json").write_text(json.dumps(state, ensure_ascii=False, indent=2), encoding="utf-8")
         return path
@@ -102,6 +102,8 @@ class Store:
             "decision_reason": n.decision_reason,
             "removed": ", ".join(f"{k}={v}" for k, v in removed.items()) or "none",
         }
+        if n.source_ref:
+            meta["source_note"] = n.source_ref
         path = self.home / "wiki" / n.scope.folder / f"{n.id}.md"
         path.write_text(f"{_yaml(meta)}\n\n# {_safe(n.title)}\n\n{_safe(shared_body)}\n", encoding="utf-8")
         self.discard_draft(n)

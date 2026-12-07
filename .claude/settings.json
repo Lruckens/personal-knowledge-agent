@@ -1,8 +1,7 @@
 {
   "permissions": {
     "ask": [
-      "Bash(uv run brain decide *)",
-      "Bash(uv run brain * decide *)"
+      "mcp__brain-hub__hub_share"
     ]
   }
 }

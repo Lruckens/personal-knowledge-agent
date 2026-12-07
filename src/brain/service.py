@@ -33,7 +33,8 @@ class Brain:
         self.extractor = extractor or DefaultExtractor(examples_dir / "fixtures")
 
     # --- capture + extract -----------------------------------------------------------
-    def ingest(self, text: str, input_id: str | None = None, extractor: Extractor | None = None) -> tuple[str, list[Nugget]]:
+    def ingest(self, text: str, input_id: str | None = None, extractor: Extractor | None = None,
+               source_ref: str = "") -> tuple[str, list[Nugget]]:
         input_id = input_id or f"note-{sha256(text)[:8]}"
         masked, n_secrets = mask_secrets(text)
         self.store.save_raw(input_id, masked)
@@ -47,7 +48,8 @@ class Brain:
             return input_id, []
 
         stamp = datetime.now(timezone.utc).strftime("%H%M%S")
-        nuggets = [self._build(f"{input_id}-{stamp}-{i + 1}", input_id, p, note_risks) for i, p in enumerate(proposals)]
+        nuggets = [self._build(f"{input_id}-{stamp}-{i + 1}", input_id, p, note_risks, source_ref)
+                   for i, p in enumerate(proposals)]
         return input_id, nuggets
 
     def _risks_for(self, body: str, note_risks: list[RiskHit]) -> list[RiskHit]:
@@ -55,10 +57,11 @@ class Brain:
         have = {r.category for r in own}
         return own + [r for r in note_risks if r.category not in have]
 
-    def _build(self, nid: str, input_id: str, proposal: Proposal, note_risks: list[RiskHit]) -> Nugget:
+    def _build(self, nid: str, input_id: str, proposal: Proposal, note_risks: list[RiskHit], source_ref: str = "") -> Nugget:
         risks = self._risks_for(proposal.body + "\n" + proposal.title, note_risks)
         a = policy.assess(proposal, risks)
-        n = Nugget(nid, input_id, proposal, risks, a.ceiling, a.suggested, a.reasons, note_risks=note_risks)
+        n = Nugget(nid, input_id, proposal, risks, a.ceiling, a.suggested, a.reasons, note_risks=note_risks,
+                   source_ref=source_ref)
         self.store.save_draft(n)
         self.audit.record(
             "proposed", input_id=input_id, nugget_id=nid, suggested=a.suggested.label,
@@ -81,7 +84,7 @@ class Brain:
             d["id"], d["input_id"], proposal, [hit(r) for r in d["risks"]], Scope.parse(d["ceiling"]),
             Scope.parse(d["suggested"]), list(d["reasons"]), title=d["title"], body=d["body"],
             tags=list(d["tags"]), status=Status.DRAFT, edited=bool(d["edited"]),
-            note_risks=[hit(r) for r in d["note_risks"]],
+            note_risks=[hit(r) for r in d["note_risks"]], source_ref=d.get("source_ref", ""),
         )
 
     # --- human actions ---------------------------------------------------------------

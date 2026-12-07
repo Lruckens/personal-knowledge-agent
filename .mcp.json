@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "brain-hub": {
+      "command": "uv",
+      "args": ["run", "brain", "mcp", "--vault", "demo-vault"]
+    }
+  }
+}

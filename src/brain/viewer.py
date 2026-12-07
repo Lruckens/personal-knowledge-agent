@@ -18,7 +18,7 @@ DRAFTS = "DRAFTS"
 AI_HEADING = "## AI suggestion"
 # front-matter key -> label, in display order
 PROVENANCE = [
-    ("id", "Nugget id"), ("source_input", "Source note"), ("input_id", "Source note"),
+    ("id", "Nugget id"), ("source_note", "Vault note"), ("source_input", "Source id"), ("input_id", "Source id"),
     ("extractor", "Extractor"), ("confidence", "Extractor confidence"),
     ("human_edited", "Edited by a human"), ("edited", "Edited by a human"),
     ("decided_by", "Decided by"), ("decided_at", "Decided at"), ("decision_reason", "Decision reason"),
@@ -144,7 +144,7 @@ PAGE = """<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
-<title>brain: knowledge viewer</title>
+<title>brain: knowledge hub</title>
 <style>
   :root { --bg:#f6f5f1; --card:#fff; --ink:#1d1f23; --muted:#6a6f78; --line:#e2dfd6; --accent:#2f5d50;
           --private:#6a6f78; --project-team:#2f5d50; --department:#2a5a8c; --organisation:#8a4b1f; --drafts:#8a6d1f; }
@@ -191,15 +191,15 @@ PAGE = """<!doctype html>
 </head>
 <body>
 <main>
-  <h1>Knowledge viewer</h1>
-  <p class="lede">Read-only snapshot of your nuggets, grouped by who can read them. Decisions are made in <code>brain review</code>, never here.</p>
+  <h1>Knowledge hub</h1>
+  <p class="lede">Read-only view of what has been shared from the vault, grouped by who can read it. Decisions are made with <code>/vault-share</code>, never here.</p>
   <div class="controls">
     <input type="search" id="q" placeholder="Search title, text and tags" aria-label="Search nuggets">
     <div class="chips">{{chips}}</div>
   </div>
   {{sections}}
   <p class="empty" id="none" hidden>No nuggets match.</p>
-  <footer>Generated {{generated}} from <code>{{home}}</code>. Run <code>brain view</code> again to refresh.</footer>
+  <footer>Generated {{generated}} from <code>{{home}}</code>. It is rewritten after every change to the hub; reload to refresh.</footer>
 </main>
 <script>
   const q = document.getElementById('q'), chips = [...document.querySelectorAll('.chip')];

@@ -11,3 +11,6 @@ wheels/
 
 # local knowledge store and audit log (never commit)
 brain-data/
+
+# macOS
+.DS_Store

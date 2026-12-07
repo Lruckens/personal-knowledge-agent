@@ -86,6 +86,7 @@ class Nugget:
     edited: bool = False
     decision_reason: str = ""
     note_risks: list[RiskHit] = field(default_factory=list)  # note-level cautions, kept across edits
+    source_ref: str = ""  # where the note came from (path inside the vault), for provenance
 
     def __post_init__(self) -> None:
         if not self.title:

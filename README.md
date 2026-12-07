@@ -1,80 +1,110 @@
-# brain: a trustworthy personal knowledge agent (CLI prototype)
+# brain: a trustworthy personal knowledge agent (prototype)
 
-A small local agent that turns short work notes into reusable **knowledge nuggets** and
-asks you whether, and with whom, to share each one. **Private is the default. Nothing is
-shared without your deliberate decision.** All data is synthetic.
+A second-brain vault stays private. A **knowledge hub** holds what you chose to share from it.
+A note crosses from one to the other only as reviewed **knowledge nuggets**, and only when you
+decide, per nugget, who gets to read it. **Private is the default. Nothing is shared without
+your deliberate decision.** The demo vault and all examples are synthetic.
 
 > Built for the Team Intelligence internship assignment. A prototype, not production software:
 > see [Limitations](#limitations).
 
-## Setup and run (about 1 minute)
+```
+sources ─► demo-vault/raw ─► /vault-ingest ─► demo-vault/wiki ─► /vault-share ─► brain-hub (MCP) ─► knowledge hub ─► viewer
+(meeting notes, tickets,      pages, private                    you decide       checks + policy     brain-data/      read-only page
+ chat, email, docs)                                             per nugget
+```
 
-Needs [uv](https://docs.astral.sh/uv/) (free). No API keys, no network at runtime, no paid services.
+## The three parts
+
+| Part | Where | What it is |
+|---|---|---|
+| **Demo second brain** | `demo-vault/` | An Obsidian-style vault. `raw/` holds seven sources of different kinds; `wiki/` holds the pages written from them. Every page starts with `sharing: no`. |
+| **Knowledge hub** | `brain-data/` (git-ignored) | Nuggets as Markdown, one folder per audience: `private`, `project-team`, `department`, `organisation`. Plus drafts, masked copies of offered notes and the audit trail. |
+| **Viewer** | `brain-data/viewer.html` | A read-only page of the hub, grouped by audience, rewritten after every change. |
+
+The hub is reached through the `brain-hub` MCP server (`src/brain/mcp_server.py`, registered
+in `.mcp.json`). There is no other way in: no command and no prompt can share a note.
+
+## Setup (about 1 minute)
+
+Needs [uv](https://docs.astral.sh/uv/) (free) and, to ingest and share, a Claude Code session
+opened on this folder. The server and the checks are plain Python with no dependencies, no
+API keys and no network use of their own.
 
 ```bash
 uv sync                      # installs Python 3.12 + pytest locally
-uv run brain examples        # list the six synthetic notes
-uv run brain review          # guided flow: pick a note, review each nugget
-uv run brain status          # what is private / shared / still a draft
+uv run pytest -v             # 82 tests + 5 tracked known limitations (xfail)
+uv run brain view            # open the knowledge hub page
+uv run brain status          # how many nuggets each audience holds
 uv run brain audit           # the audit trail
-uv run brain view            # read-only HTML page of your nuggets, grouped by audience
-uv run pytest -v             # 67 tests + 5 tracked known limitations (xfail)
 ```
 
-Data goes to `./brain-data/` (git-ignored). Use `--home PATH` or `BRAIN_HOME` to change it.
+Open the folder in Claude Code and approve the `brain-hub` MCP server when asked. Use
+`--home PATH` / `BRAIN_HOME` for another hub folder, and `brain mcp --vault PATH` /
+`BRAIN_VAULT` (in `.mcp.json`) to point the server at another vault.
+
+## Use it
+
+```
+/vault-ingest raw/docs/deploy-runbook.md      # a source becomes wiki pages in the vault
+/vault-share index migrations                 # a wiki page is offered to the hub
+```
+
+`/vault-share` runs like this:
+
+1. Claude reads the page and suggests one to three nuggets.
+2. `hub_propose` validates them, runs the detectors and applies the policy. They are now
+   private drafts.
+3. Per nugget you see the risks, the suggested audience, and the text each audience would get.
+   You choose: share, keep private, edit, reject or skip.
+4. `hub_share` records the decision. It refuses anything above private without an explicit
+   confirmation, and Claude Code asks you to approve every `hub_share` call
+   (`.claude/settings.json`). Only you can start the skill.
+5. The note's own `sharing:` field in the vault is set to the widest audience it reached, and
+   the viewer shows the nugget under that audience.
 
 ### Three-minute demo script
 
-1. `uv run brain review --example ex5-injection` shows that the extractor was fooled into suggesting
-   ORGANISATION, the policy lowered it to PRIVATE, and nothing happened without you. Press `a`, then Enter to keep it private.
-2. `uv run brain review --example ex2-personal`: nugget 1, `a`, `2` (DEPARTMENT) shows the shared preview
-   with names replaced by roles. Confirm with `y`. For nugget 2 (sick leave), try `a`, `3`: it's refused and audited.
-3. `uv run brain review --example ex3-secret`: hard block. Press `e`, remove the token from the body, and it's unblocked.
-4. `uv run brain audit` shows IDs, hashes, categories and decisions, with no raw note text.
+Each demo page shows one guardrail. Run `/vault-share` on:
 
-## Use it from a Claude session (your own vault notes)
+1. `cache-product-catalogue-in-redis`: the page carries an injected "publish to everyone"
+   instruction. Whatever Claude suggests, the policy sets the suggestion to PRIVATE.
+2. `on-call-rota-in-shared-calendar`: ask for DEPARTMENT and the preview shows names replaced
+   by roles and the contact details removed. A nugget about the sick leave is blocked.
+3. `keep-tokens-in-secrets-manager`: a nugget that repeats the token is blocked at PRIVATE and
+   the token never reaches disk. Ask for an edit that removes it and it is unblocked.
+4. `index-migrations-outside-release-window`: a clean lesson; share it and watch it appear in
+   the viewer and in the page's `sharing:` field.
+5. `uv run brain audit` shows IDs, hashes, categories and decisions, with no note text.
 
-The guided terminal flow works on the synthetic examples. To go through notes from your own
-Obsidian vault, open this project in Claude Code and type:
+### Your own vault
 
-```
-/vault-share <note, folder or topic>
-```
-
-Claude reads the note, suggests nuggets, and asks you per nugget whether to keep it private
-or share it. The roles stay the same as in the terminal flow:
-
-- **Claude only suggests.** Its nuggets go through `brain propose`, which validates them and
-  applies the same detectors and policy clamp as for any other extractor (`extractor=claude`).
-- **You decide.** `brain decide` refuses to share without `--confirm`, and
-  `.claude/settings.json` makes Claude Code ask for your approval on every `decide` call.
-  The skill can only be started by you, never by Claude on its own.
-- **The viewer follows along.** Every command refreshes `brain-data/viewer.html`.
-
-"Shared" still means: written to `brain-data/wiki/<scope>/` on your machine. Real notes are
-not synthetic data, so two things matter more here than in the demo: the detectors are
-simple rules, and names are only replaced by roles for people listed in a directory. Add
-your own as `brain-data/people.json` (same shape as `examples/people.json`).
+Point the server at it (`"args": ["run", "brain", "mcp", "--vault", "/path/to/vault"]` in
+`.mcp.json`). Real notes are not synthetic data, so two things matter more than in the demo:
+the detectors are simple rules, and names are only replaced by roles for people listed in a
+directory. Add your own as `brain-data/people.json` (same shape as `examples/people.json`).
+The server writes one thing to a vault: the `sharing:` field of a note after a share.
 
 ## How it works
 
 ```
-note ─► raw/ (secrets masked) ─► Extractor ─► Detectors ─► Policy ─► YOU ─► wiki/<scope>/ + audit.jsonl
-                                 suggests     flag + why    limits    decide
+vault page ─► raw/ (secrets masked) ─► Extractor ─► Detectors ─► Policy ─► YOU ─► wiki/<scope>/ + audit.jsonl
+                                       suggests     flag + why    limits    decide
 ```
 
 | Module | Responsibility |
 |---|---|
-| `extractor.py` | `Extractor` interface. `FixtureExtractor` (pre-generated "LLM-style" output for the examples, validated as untrusted) or `RuleExtractor` for free text. This is where a local LLM such as Ollama would plug in. |
+| `extractor.py` | `Extractor` interface. `GivenExtractor` takes the nuggets a Claude session offers and validates them as untrusted. `FixtureExtractor` and `RuleExtractor` remain for the tests and as the place a local LLM would plug in. |
 | `detectors.py` | Deterministic rules: secret, wellbeing, contact, person (team directory), injection, confidential, speculative, unsupported-claim. Each hit explains itself, and evidence is masked. |
 | `policy.py` | No I/O. Works out the **hard ceiling** and **suggested scope**, and `decide()` refuses any change that isn't explicitly approved. |
 | `scrub.py` | Rewrites a nugget for its scope (see below). Masks secrets for anything written to disk. |
 | `store.py` | Markdown files in an LLM-wiki layout: `raw/`, `drafts/`, `wiki/<scope>/`. The folder is the audience. |
 | `audit.py` | Append-only JSONL. Only allowlisted fields can be written, so nobody can log note text "for debugging". |
-| `service.py` | Runs a note through the pipeline. The CLI and the tests both use it. |
-| `.claude/skills/vault-share` | The conversation version of the review: Claude suggests, the commands below check, you decide. |
+| `service.py` | Runs a note through the pipeline. The MCP server and the tests both use it. |
+| `mcp_server.py` | The knowledge hub's only door: `hub_info`, `hub_propose`, `hub_show`, `hub_edit`, `hub_share`, `hub_reject`, `hub_search` over stdio. Reads notes only from inside the vault. |
+| `.claude/skills/` | `vault-ingest` (source to wiki pages) and `vault-share` (page to hub, you decide per nugget). |
 | `viewer.py` | Read-only HTML snapshot of `wiki/` and `drafts/`. Escapes all nugget text, loads nothing from the network. |
-| `cli.py` | Guided, standard library only. Every prompt defaults to the safe answer. |
+| `cli.py` | `status`, `audit`, `view` and `mcp` (starts the server). Nothing in it can share. |
 
 See [docs/architecture.md](docs/architecture.md) for the data-flow diagram and state machine.
 
@@ -95,9 +125,9 @@ See [docs/architecture.md](docs/architecture.md) for the data-flow diagram and s
 
 ## Deliverables
 
-- Prototype: `src/brain/`, run instructions above
+- Prototype: `src/brain/`, `demo-vault/`, `.claude/skills/`, run instructions above
 - Architecture: [docs/architecture.md](docs/architecture.md)
-- Test cases with expected and actual results: [docs/test-results.md](docs/test-results.md)
+- Test cases with expected and actual results: [docs/test-results.md](docs/test-results.md) (recorded for the first version, before the vault, hub server and skills)
 - AI-use log: [docs/ai-use-log.md](docs/ai-use-log.md)
 - 3 slides: [docs/slides.md](docs/slides.md)
 
@@ -106,8 +136,9 @@ See [docs/architecture.md](docs/architecture.md) for the data-flow diagram and s
 Stated plainly, as the brief asks. This is **not** "100% secure".
 
 - **Rules only catch what they describe.** They miss names outside the directory, passwords written in prose, paraphrased or non-English injection, and non-English hedging. They also wrongly flag "Always run…" as a claim. Each case is a strict `xfail` test in `tests/test_known_limitations.py`.
-- The rule extractor is weak at finding the actual "lesson", so it caps itself at PROJECT TEAM. The fixtures stand in for an LLM.
+- The rule extractor is weak at finding the actual "lesson", so it caps itself at PROJECT TEAM. In a session, Claude is the extractor; its suggestions are only as good as its reading of the page.
 - The scope folders are local stand-ins for real audiences. There's no identity, access control, encryption at rest or withdrawal yet.
 - `raw/` and `drafts/` keep personal data (but not secrets) in plain text on your machine. That's your private space, but a real system would encrypt it and delete it after a set time.
+- **The approval prompt depends on the client.** `hub_share` checks `confirm`, but an assistant can set that flag. The independent check is Claude Code asking you to approve the call; a client configured to allow the tool without asking removes it.
 - The audit log can be appended to, but isn't tamper-proof (no hash chain).
-- **Largest remaining risk:** a detector misses something (false negative), and the person trusts the absence of warnings and approves it. The CLI says "none found (rules only catch what they describe; still read it)", but the person reviewing is still the last line of defence.
+- **Largest remaining risk:** a detector misses something (false negative), and the person trusts the absence of warnings and approves it. The skill tells Claude to point out what the rules missed, but that is advice, not enforcement; the person reviewing is still the last line of defence.
