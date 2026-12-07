@@ -13,7 +13,7 @@ shared without your explicit yes.
 > A prototype built for the Team Intelligence internship assignment, not production software.
 > The demo vault, people and accounts are all made up.
 
-![Architecture: sources go into the private vault's raw/ folder, /vault-ingest distils them into wiki pages, /vault-share offers nuggets to the brain-hub MCP server, you decide per nugget, and the hub stores each nugget in the folder of its audience, where each reader sees only their audience.](docs/architecture.svg)
+![Architecture: sources go into the private vault's raw/ folder, /vault-ingest distils them into wiki pages, /vault-share offers nuggets to the brain-hub MCP server, you decide per nugget, and the hub stores each nugget in the folder of its audience, where each reader sees only their audience.](architecture.svg)
 
 ## How it fits together
 
@@ -260,6 +260,3 @@ names get scrubbed, and your own accounts as `brain-data/accounts.json`, with ex
 | `demo-vault/` | The synthetic second brain. |
 | `demo-data/` | Demo people (for name scrubbing), sign-in accounts, and the notes and fixtures the tests use. |
 | `tests/` | The test suite, including one test per required case. |
-
-[docs/architecture.md](docs/architecture.md) has the detailed data flow and the life of a nugget
-(draft, approved, rejected).
