@@ -12,7 +12,7 @@ from brain.mcp_server import TOOLS, Hub, handle
 from brain.models import Scope
 from brain.service import Brain
 
-from .conftest import EXAMPLES, shared_files
+from .conftest import DEMO_DATA, shared_files
 
 REPO = Path(__file__).resolve().parents[1]
 DEMO = REPO / "demo-vault"
@@ -178,7 +178,7 @@ def test_own_people_directory_is_used_for_scrubbing(tmp_path):
     (home / "people.json").write_text(json.dumps([{"name": "Sanne Visser", "role": "data lead", "handle": "svisser"}]))
     vault = tmp_path / "vault"
     shutil.copytree(DEMO, vault)
-    hub = Hub(Brain(home, EXAMPLES), vault)
+    hub = Hub(Brain(home, DEMO_DATA), vault)
     n = ok(hub, "hub_propose", note=INDEX, nuggets=[nugget(body="Sanne Visser moved index migrations outside the window.")])["nuggets"][0]
     assert "Sanne Visser" in n["shared_preview"]["PROJECT TEAM"]["text"]
     assert "data lead" in n["shared_preview"]["DEPARTMENT"]["text"]

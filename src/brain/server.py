@@ -30,13 +30,13 @@ MAX_BODY = 2048
 class App:
     """Routing and sessions, separate from the socket so the tests can call it directly."""
 
-    def __init__(self, home: Path, examples_dir: Path):
+    def __init__(self, home: Path, demo_dir: Path):
         self.home = home
-        self.examples_dir = examples_dir
+        self.demo_dir = demo_dir
         self.sessions: dict[str, str] = {}  # token -> handle, in memory only
 
     def accounts(self) -> list[Account]:
-        return load_accounts(self.examples_dir, self.home)  # re-read, so an edit shows on reload
+        return load_accounts(self.demo_dir, self.home)  # re-read, so an edit shows on reload
 
     def account_for(self, cookie_header: str) -> Account | None:
         try:
@@ -86,7 +86,7 @@ class App:
                 f"<span>Can read: {escape(sees)}</span></button>"
             )
         if not accounts:
-            buttons = '<p class="empty">No accounts found. Add examples/accounts.json or accounts.json in the hub folder.</p>'
+            buttons = '<p class="empty">No accounts found. Add demo-data/accounts.json or accounts.json in the hub folder.</p>'
         return (
             f"{viewer.HEAD}<body><main><h1>Knowledge hub</h1>"
             '<p class="lede">Sign in to see the hub as that person would. These are demo accounts without '

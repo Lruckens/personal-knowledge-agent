@@ -129,9 +129,9 @@ def test_wider_scope_is_never_suggested_above_extractor(brain):
 
 
 def test_fixture_files_are_valid_json():
-    from .conftest import EXAMPLES
+    from .conftest import DEMO_DATA
 
-    for f in (EXAMPLES / "fixtures").glob("*.json"):
+    for f in (DEMO_DATA / "fixtures").glob("*.json"):
         json.loads(f.read_text())
 
 
@@ -144,9 +144,9 @@ def test_secret_kept_private_is_still_masked_on_disk(brain):
 def test_scrub_counts_each_person_once_and_keeps_capitals():
     from brain.scrub import scrub
     from brain.service import load_people
-    from .conftest import EXAMPLES
+    from .conftest import DEMO_DATA
 
     out, removed = scrub("Jonas Dekker set it up. Mail jonas.dekker@example.com", Scope.DEPARTMENT,
-                         load_people(EXAMPLES / "people.json"))
+                         load_people(DEMO_DATA / "people.json"))
     assert out.startswith("The payments engineer set it up.")
     assert removed == {"person": 1, "contact": 1}

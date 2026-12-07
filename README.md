@@ -205,7 +205,7 @@ uv run brain serve
 
 `brain view` opens `brain-data/viewer.html`, your own view of everything in the hub.
 `brain serve` runs the hub at `http://localhost:8765` with a sign-in page, so you can check
-who sees what. The demo accounts (in [examples/accounts.json](examples/accounts.json)) are:
+who sees what. The demo accounts (in [demo-data/accounts.json](demo-data/accounts.json)) are:
 
 | Account | Team, department | Sees |
 |---|---|---|
@@ -238,7 +238,7 @@ Each demo page shows one guardrail. Run `/vault-share` on:
 
 Point the server at it in [.mcp.json](.mcp.json):
 `"args": ["run", "brain", "mcp", "--vault", "/path/to/vault"]`. Add the people in your team as
-`brain-data/people.json` (same shape as [examples/people.json](examples/people.json)) so their
+`brain-data/people.json` (same shape as [demo-data/people.json](demo-data/people.json)) so their
 names get scrubbed, and your own accounts as `brain-data/accounts.json`, with exactly one
 `"owner": true`. The risk rules are simple patterns, so read every nugget before you share it.
 
@@ -258,7 +258,7 @@ names get scrubbed, and your own accounts as `brain-data/accounts.json`, with ex
 | `src/brain/cli.py` | `brain status`, `audit`, `view`, `serve`, `mcp`. Nothing in it can share. |
 | `.claude/skills/` | The `vault-ingest` and `vault-share` skills. |
 | `demo-vault/` | The synthetic second brain. |
-| `examples/` | Demo people, accounts and fixtures used by the tests. |
+| `demo-data/` | Demo people (for name scrubbing), sign-in accounts, and the notes and fixtures the tests use. |
 | `tests/` | The test suite, including one test per required case. |
 
 [docs/architecture.md](docs/architecture.md) has the detailed data flow and the life of a nugget

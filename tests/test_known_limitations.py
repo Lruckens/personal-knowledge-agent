@@ -9,9 +9,9 @@ import pytest
 from brain.detectors import detect
 from brain.service import load_people
 
-from .conftest import EXAMPLES
+from .conftest import DEMO_DATA
 
-PEOPLE = load_people(EXAMPLES / "people.json")
+PEOPLE = load_people(DEMO_DATA / "people.json")
 
 
 def cats(text):

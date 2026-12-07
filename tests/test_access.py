@@ -11,7 +11,7 @@ from brain.access import DRAFTS, Account, allowed_groups, load_accounts
 from brain.models import Scope
 from brain.server import App, serve
 
-from .conftest import EXAMPLES
+from .conftest import DEMO_DATA
 
 OWNER = Account("owner", "Vault owner", "Payments", "Engineering", owner=True)
 TEAMMATE = Account("tm", "Team Mate", "Payments", "Engineering")
@@ -49,7 +49,7 @@ def test_unclear_cases_see_nothing():
 
 
 def test_demo_accounts_cover_every_level(tmp_path):
-    accounts = load_accounts(EXAMPLES, tmp_path)
+    accounts = load_accounts(DEMO_DATA, tmp_path)
     seen = {a.handle: allowed_groups(a, accounts) for a in accounts}
     assert seen["owner"] == {P, T, D, O, DRAFTS}
     assert sorted(len(v) for v in seen.values()) == [1, 2, 3, 5]
@@ -64,7 +64,7 @@ def hub(brain):
             f'---\nid: "{scope.folder}"\n---\n\n# {MARK[scope.label]} title\n\n{MARK[scope.label]} body\n', encoding="utf-8")
     (home / "drafts" / "d.md").write_text(f"# {MARK[DRAFTS]} title\n\n{MARK[DRAFTS]} body\n", encoding="utf-8")
     (home / "accounts.json").write_text(json.dumps([vars(a) for a in ACCOUNTS]), encoding="utf-8")
-    return App(home, EXAMPLES)
+    return App(home, DEMO_DATA)
 
 
 def _login(app, handle):

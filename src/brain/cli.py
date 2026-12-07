@@ -54,7 +54,7 @@ def cmd_view(brain: Brain, args: argparse.Namespace) -> int:
 
 
 def cmd_serve(brain: Brain, args: argparse.Namespace) -> int:
-    httpd = server.serve(server.App(brain.store.home, brain.examples_dir), args.port)
+    httpd = server.serve(server.App(brain.store.home, brain.demo_dir), args.port)
     url = f"http://localhost:{httpd.server_address[1]}/"
     print(f"Knowledge hub with sign-in at {url} (this machine only, Ctrl+C stops it)")
     if not args.no_open:
@@ -91,7 +91,7 @@ def main(argv: list[str] | None = None) -> int:
     m.add_argument("--vault", default=os.environ.get("BRAIN_VAULT", "demo-vault"), help="the vault notes are read from")
     args = parser.parse_args(argv)
 
-    brain = Brain(in_repo(args.home), REPO / "examples")
+    brain = Brain(in_repo(args.home), REPO / "demo-data")
     handler = {"status": cmd_status, "audit": cmd_audit, "view": cmd_view, "serve": cmd_serve, "mcp": cmd_mcp}[args.cmd]
     try:
         return handler(brain, args)

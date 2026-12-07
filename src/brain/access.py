@@ -31,10 +31,10 @@ class Account:
     owner: bool = False
 
 
-def load_accounts(examples_dir: Path, home: Path) -> list[Account]:
+def load_accounts(demo_dir: Path, home: Path) -> list[Account]:
     """<home>/accounts.json replaces the synthetic demo accounts when it exists."""
     own = home / "accounts.json"
-    path = own if own.is_file() else examples_dir / "accounts.json"
+    path = own if own.is_file() else demo_dir / "accounts.json"
     if not path.is_file():
         return []
     return [Account(**a) for a in json.loads(path.read_text(encoding="utf-8"))]

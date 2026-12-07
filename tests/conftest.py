@@ -4,12 +4,12 @@ import pytest
 
 from brain.service import Brain
 
-EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
+DEMO_DATA = Path(__file__).resolve().parents[1] / "demo-data"
 
 
 @pytest.fixture
 def brain(tmp_path: Path) -> Brain:
-    return Brain(tmp_path / "data", EXAMPLES)
+    return Brain(tmp_path / "data", DEMO_DATA)
 
 
 def shared_files(brain: Brain) -> list[Path]:

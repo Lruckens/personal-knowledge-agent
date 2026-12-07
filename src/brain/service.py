@@ -24,13 +24,13 @@ def load_people(path: Path) -> list[Person]:
 
 
 class Brain:
-    def __init__(self, home: Path, examples_dir: Path, extractor: Extractor | None = None):
+    def __init__(self, home: Path, demo_dir: Path, extractor: Extractor | None = None):
         self.store = Store(home)
         self.audit = AuditLog(home / "audit.jsonl")
-        self.examples_dir = examples_dir
+        self.demo_dir = demo_dir
         # the synthetic directory, plus your own (<home>/people.json) so real names get scrubbed too
-        self.people = load_people(examples_dir / "people.json") + load_people(home / "people.json")
-        self.extractor = extractor or DefaultExtractor(examples_dir / "fixtures")
+        self.people = load_people(demo_dir / "people.json") + load_people(home / "people.json")
+        self.extractor = extractor or DefaultExtractor(demo_dir / "fixtures")
 
     # --- capture + extract -----------------------------------------------------------
     def ingest(self, text: str, input_id: str | None = None, extractor: Extractor | None = None,
@@ -129,7 +129,7 @@ class Brain:
 
     # --- helpers ---------------------------------------------------------------------
     def examples(self) -> dict[str, dict]:
-        data = json.loads((self.examples_dir / "notes.json").read_text(encoding="utf-8"))
+        data = json.loads((self.demo_dir / "notes.json").read_text(encoding="utf-8"))
         return {e["id"]: e for e in data}
 
 
