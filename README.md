@@ -8,13 +8,11 @@ your deliberate decision.** The demo vault and all examples are synthetic.
 > Built for the Team Intelligence internship assignment. A prototype, not production software:
 > see [Limitations](#limitations).
 
-```
-sources ─► demo-vault/raw ─► /vault-ingest ─► demo-vault/wiki ─► /vault-share ─► brain-hub (MCP) ─► knowledge hub ─► viewer
-(meeting notes, tickets,      pages, private                    you decide       checks + policy     brain-data/      read-only page
- chat, email, docs)                                             per nugget
-```
+![Architecture: sources go into the private vault's raw/ folder, /vault-ingest distils them into wiki pages, /vault-share offers nuggets to the brain-hub MCP server, you decide per nugget, and the hub stores each nugget in the folder of its audience, where each reader sees only their audience.](docs/architecture.svg)
 
-## The three parts
+The detailed data flow and the nugget state machine are in [docs/architecture.md](docs/architecture.md).
+
+## The parts
 
 | Part | Where | What it is |
 |---|---|---|
@@ -151,7 +149,7 @@ See [docs/architecture.md](docs/architecture.md) for the data-flow diagram and s
 ## Deliverables
 
 - Prototype: `src/brain/`, `demo-vault/`, `.claude/skills/`, run instructions above
-- Architecture: [docs/architecture.md](docs/architecture.md)
+- Architecture: the picture above ([docs/architecture.svg](docs/architecture.svg)) and [docs/architecture.md](docs/architecture.md)
 - Test cases with expected and actual results: [docs/test-results.md](docs/test-results.md) (recorded for the first version, before the vault, hub server and skills)
 - AI-use log: [docs/ai-use-log.md](docs/ai-use-log.md)
 - 3 slides: [docs/slides.md](docs/slides.md)

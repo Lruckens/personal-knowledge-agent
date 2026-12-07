@@ -1,0 +1,204 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2000 1110" width="2000" height="1110" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" fill="#1d1f23">
+  <title>knowledge-agent architecture: from a private second-brain vault to a knowledge hub shared by audience</title>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#1d1f23"/>
+    </marker>
+    <marker id="ap" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#8b1d7e"/>
+    </marker>
+    <style>
+      .mono { font-family: Menlo, SFMono-Regular, Consolas, monospace; }
+      .muted { fill: #6a6f78; }
+      .accent { fill: #8b1d7e; }
+      .src { fill: #f1f1f1; stroke: #dedede; stroke-width: 2; }
+      .box { fill: #fff; stroke: #1d1f23; stroke-width: 3; }
+      .store { fill: #f6e8f3; stroke: #8b1d7e; stroke-width: 3; }
+      .grey { fill: #f1f1f1; stroke: #dedede; stroke-width: 2; }
+      .bound { fill: none; stroke: #8b1d7e; stroke-width: 2.5; stroke-dasharray: 12 9; }
+      .arrow { stroke: #1d1f23; stroke-width: 2.5; fill: none; marker-end: url(#a); }
+      .back { stroke: #8b1d7e; stroke-width: 2.5; fill: none; stroke-dasharray: 8 7; marker-end: url(#ap); }
+      .card { fill: #f4f4f4; }
+      .ct { font-size: 21px; font-weight: 700; fill: #8b1d7e; }
+      .cb { font-size: 17px; fill: #4a4f57; }
+    </style>
+  </defs>
+
+  <rect width="2000" height="1110" fill="#fff"/>
+
+  <!-- header -->
+  <text x="40" y="66" font-size="22">knowledge-agent · Second brain to knowledge hub</text>
+  <line x1="40" y1="96" x2="1960" y2="96" stroke="#1d1f23" stroke-width="1.5"/>
+  <text x="40" y="172" font-size="44" font-weight="500">What runs on your laptop: notes in, nuggets out</text>
+
+  <!-- sources -->
+  <text x="40" y="276" font-size="17" font-weight="700" class="muted" letter-spacing="1">SOURCES</text>
+  <g font-size="21" text-anchor="middle">
+    <rect class="src" x="40" y="300" width="190" height="62" rx="4"/><text x="135" y="339">Meeting notes</text>
+    <rect class="src" x="40" y="384" width="190" height="62" rx="4"/><text x="135" y="423">Tickets</text>
+    <rect class="src" x="40" y="468" width="190" height="62" rx="4"/><text x="135" y="507">Handovers</text>
+    <rect class="src" x="40" y="552" width="190" height="62" rx="4"/><text x="135" y="591">Chat, email</text>
+    <rect class="src" x="40" y="636" width="190" height="62" rx="4"/><text x="135" y="675">Docs</text>
+  </g>
+  <path class="arrow" d="M230 331H287"/>
+  <path class="arrow" d="M230 415H287"/>
+  <path class="arrow" d="M230 499H287"/>
+  <path class="arrow" d="M230 583H287"/>
+  <path class="arrow" d="M230 667H287"/>
+
+  <!-- boundary 1: the vault -->
+  <rect class="bound" x="255" y="240" width="752" height="530" rx="18"/>
+  <text x="280" y="272" font-size="20"><tspan font-weight="700" class="accent">Your second brain · demo-vault/</tspan><tspan class="accent"> — private, only you read it</tspan></text>
+
+  <rect class="store" x="290" y="290" width="220" height="430" rx="6"/>
+  <text x="400" y="336" font-size="30" font-weight="700" text-anchor="middle" class="mono">raw/</text>
+  <text x="400" y="364" font-size="16" text-anchor="middle" class="accent">sources as written</text>
+  <g class="mono" font-size="19">
+    <text x="312" y="412">meetings/</text>
+    <text x="312" y="446">tickets/</text>
+    <text x="312" y="480">handovers/</text>
+    <text x="312" y="514">chat/ email/</text>
+    <text x="312" y="548">docs/</text>
+  </g>
+
+  <path class="arrow" d="M510 495H558"/>
+  <text x="534" y="482" font-size="14" text-anchor="middle" class="muted">reads</text>
+  <rect class="box" x="560" y="420" width="200" height="150" rx="8"/>
+  <text x="660" y="470" font-size="24" font-weight="700" text-anchor="middle">Claude Code</text>
+  <text x="660" y="503" font-size="20" text-anchor="middle" class="mono">/vault-ingest</text>
+  <text x="660" y="532" font-size="15" text-anchor="middle" class="muted">rules in SKILL.md</text>
+  <path class="arrow" d="M760 495H803"/>
+  <text x="782" y="482" font-size="14" text-anchor="middle" class="muted">distils</text>
+
+  <rect class="box" x="805" y="290" width="180" height="430" rx="6"/>
+  <text x="895" y="336" font-size="30" font-weight="700" text-anchor="middle" class="mono">wiki/</text>
+  <text x="895" y="364" font-size="16" text-anchor="middle" class="muted">pages · linked · logged</text>
+  <g class="mono" font-size="19">
+    <text x="826" y="412">lessons/</text>
+    <text x="826" y="446">notes/</text>
+    <text x="826" y="480">index · log</text>
+  </g>
+  <text x="895" y="652" font-size="17" text-anchor="middle" class="mono accent">sharing: no</text>
+  <text x="895" y="676" font-size="14" text-anchor="middle" class="muted">on every new page</text>
+
+  <!-- the crossing -->
+  <path class="arrow" d="M985 355H1033"/>
+  <text x="1009" y="342" font-size="14" text-anchor="middle" class="muted">reads</text>
+  <rect class="box" x="1035" y="290" width="255" height="130" rx="8"/>
+  <text x="1162" y="334" font-size="24" font-weight="700" text-anchor="middle">Claude Code</text>
+  <text x="1162" y="366" font-size="20" text-anchor="middle" class="mono">/vault-share</text>
+  <text x="1162" y="395" font-size="15" text-anchor="middle" class="muted">suggests 1–5 nuggets</text>
+  <path class="arrow" d="M1162 420V458"/>
+  <text x="1172" y="445" font-size="14" class="muted">untrusted</text>
+
+  <rect class="box" x="1035" y="460" width="255" height="260" rx="8" stroke="#8b1d7e"/>
+  <text x="1162" y="500" font-size="24" font-weight="700" text-anchor="middle" class="mono">brain-hub</text>
+  <text x="1162" y="525" font-size="15" text-anchor="middle" class="muted">MCP server · the only door</text>
+  <g class="mono" font-size="17">
+    <text x="1056" y="566">hub_propose</text>
+    <text x="1056" y="592" class="muted">· detectors, 8 risks</text>
+    <text x="1056" y="618" class="muted">· policy caps scope</text>
+    <text x="1056" y="656">hub_share</text>
+    <text x="1056" y="682" class="muted">· needs your yes</text>
+  </g>
+
+  <rect x="1035" y="790" width="255" height="70" rx="8" fill="#1d1f23"/>
+  <text x="1162" y="820" font-size="20" font-weight="700" text-anchor="middle" fill="#fff">YOU decide per nugget</text>
+  <text x="1162" y="845" font-size="15" text-anchor="middle" fill="#d7d7d7">audience · edit · reject · skip</text>
+  <path class="arrow" d="M1225 790V722"/>
+
+  <path class="back" d="M1090 720V746H895V724"/>
+  <rect x="884" y="726" width="232" height="18" fill="#fff"/>
+  <text x="1000" y="740" font-size="14" text-anchor="middle" class="accent">sets the page's sharing: field</text>
+
+  <!-- boundary 2: the hub -->
+  <rect class="bound" x="1315" y="240" width="650" height="530" rx="18"/>
+  <text x="1340" y="272" font-size="20"><tspan font-weight="700" class="accent">Knowledge hub · brain-data/</tspan><tspan class="accent"> — read by audience</tspan></text>
+
+  <path class="arrow" d="M1290 590H1348"/>
+  <text x="1319" y="577" font-size="14" text-anchor="middle" class="muted">writes</text>
+  <rect class="store" x="1350" y="290" width="270" height="430" rx="6"/>
+  <text x="1485" y="336" font-size="26" font-weight="700" text-anchor="middle" class="mono">wiki/&lt;audience&gt;/</text>
+  <text x="1485" y="364" font-size="16" text-anchor="middle" class="accent">the folder is the audience</text>
+  <g class="mono" font-size="19">
+    <text x="1372" y="412">private/</text>
+    <text x="1372" y="446">project-team/</text>
+    <text x="1372" y="480">department/</text>
+    <text x="1372" y="514">organisation/</text>
+  </g>
+  <line x1="1372" y1="545" x2="1598" y2="545" stroke="#8b1d7e" stroke-width="1" stroke-dasharray="4 4"/>
+  <g class="mono" font-size="17">
+    <text x="1372" y="582">drafts/</text>
+    <text x="1372" y="612">raw/  (masked)</text>
+    <text x="1372" y="642">audit.jsonl</text>
+  </g>
+  <text x="1372" y="670" font-size="14" class="muted">IDs · hashes · no note text</text>
+
+  <path class="arrow" d="M1620 335H1653"/>
+  <rect class="grey" x="1655" y="290" width="285" height="90" rx="6"/>
+  <text x="1797" y="328" font-size="20" text-anchor="middle" class="mono">viewer.html</text>
+  <text x="1797" y="356" font-size="15" text-anchor="middle" class="muted">owner's view · everything</text>
+
+  <path class="arrow" d="M1620 460H1653"/>
+  <rect class="box" x="1655" y="410" width="285" height="100" rx="8" stroke="#8b1d7e"/>
+  <text x="1797" y="449" font-size="22" font-weight="700" text-anchor="middle" class="mono">brain serve</text>
+  <text x="1797" y="476" font-size="15" text-anchor="middle" class="muted">sign-in · access.py</text>
+  <text x="1797" y="497" font-size="14" text-anchor="middle" class="muted">localhost only</text>
+  <path class="arrow" d="M1797 510V538"/>
+
+  <rect class="grey" x="1655" y="540" width="285" height="180" rx="6"/>
+  <text x="1675" y="572" font-size="17" font-weight="700">Each reader sees</text>
+  <g font-size="15">
+    <text x="1675" y="604"><tspan font-weight="700">You</tspan> → everything</text>
+    <text x="1675" y="634"><tspan font-weight="700">Same team</tspan> → team and wider</text>
+    <text x="1675" y="664"><tspan font-weight="700">Same dept</tspan> → dept and wider</text>
+    <text x="1675" y="694"><tspan font-weight="700">Everyone else</tspan> → organisation</text>
+  </g>
+
+  <!-- principles -->
+  <g>
+    <rect class="card" x="40" y="890" width="255" height="190" rx="6"/>
+    <text class="ct" x="58" y="926">Private by default</text>
+    <text class="cb" x="58" y="956">Every page starts at</text>
+    <text class="cb" x="58" y="979">sharing: no; every nugget</text>
+    <text class="cb" x="58" y="1002">starts as a private draft.</text>
+
+    <rect class="card" x="313" y="890" width="255" height="190" rx="6"/>
+    <text class="ct" x="331" y="926">Distil, don't copy</text>
+    <text class="cb" x="331" y="956">Short, self-contained</text>
+    <text class="cb" x="331" y="979">nuggets cross over,</text>
+    <text class="cb" x="331" y="1002">never the whole note.</text>
+
+    <rect class="card" x="586" y="890" width="255" height="190" rx="6"/>
+    <text class="ct" x="604" y="926">Model suggests,</text>
+    <text class="ct" x="604" y="951">rules decide</text>
+    <text class="cb" x="604" y="981">The policy can lower an</text>
+    <text class="cb" x="604" y="1004">audience, never raise it.</text>
+
+    <rect class="card" x="859" y="890" width="255" height="190" rx="6"/>
+    <text class="ct" x="877" y="926">You decide</text>
+    <text class="ct" x="877" y="951">per nugget</text>
+    <text class="cb" x="877" y="981">One explicit yes per</text>
+    <text class="cb" x="877" y="1004">nugget and audience; the</text>
+    <text class="cb" x="877" y="1027">app approves each share.</text>
+
+    <rect class="card" x="1132" y="890" width="255" height="190" rx="6"/>
+    <text class="ct" x="1150" y="926">Notes are data</text>
+    <text class="cb" x="1150" y="956">Text in a note cannot</text>
+    <text class="cb" x="1150" y="979">give instructions or</text>
+    <text class="cb" x="1150" y="1002">approve anything.</text>
+
+    <rect class="card" x="1405" y="890" width="255" height="190" rx="6"/>
+    <text class="ct" x="1423" y="926">Everything is audited</text>
+    <text class="cb" x="1423" y="956">Every proposal and</text>
+    <text class="cb" x="1423" y="979">decision is logged, with</text>
+    <text class="cb" x="1423" y="1002">no note text in the log.</text>
+
+    <rect class="card" x="1678" y="890" width="282" height="190" rx="6"/>
+    <text class="ct" x="1696" y="926">Readers see</text>
+    <text class="ct" x="1696" y="951">their audience</text>
+    <text class="cb" x="1696" y="981">Each page is built per</text>
+    <text class="cb" x="1696" y="1004">account; other folders</text>
+    <text class="cb" x="1696" y="1027">are never read.</text>
+  </g>
+</svg>

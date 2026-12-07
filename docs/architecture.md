@@ -1,5 +1,7 @@
 # Architecture
 
+![Architecture overview](architecture.svg)
+
 ## Data flow
 
 ```mermaid
