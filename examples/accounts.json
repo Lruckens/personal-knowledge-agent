@@ -1,0 +1,6 @@
+[
+  {"handle": "owner", "name": "You", "team": "Payments", "department": "Engineering", "owner": true},
+  {"handle": "jdekker", "name": "Jonas Dekker", "team": "Payments", "department": "Engineering"},
+  {"handle": "mnovak", "name": "Mia Novak", "team": "Catalogue", "department": "Engineering"},
+  {"handle": "sokafor", "name": "Sam Okafor", "team": "Key Accounts", "department": "Sales"}
+]

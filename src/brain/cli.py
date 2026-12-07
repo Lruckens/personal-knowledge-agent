@@ -6,6 +6,7 @@ driven from a Claude session by the /vault-share skill, where the person decides
   brain status                   what is private / shared / still a draft
   brain audit [--tail N]         show the audit trail
   brain view [--no-open]         the knowledge hub as a read-only HTML page
+  brain serve [--port N]         the hub as a local website with sign-in, to test who can read what
   brain mcp [--vault PATH]       run the knowledge-hub MCP server on stdin/stdout
 """
 
@@ -17,7 +18,7 @@ import sys
 import webbrowser
 from pathlib import Path
 
-from . import viewer
+from . import server, viewer
 from .mcp_server import Hub, serve
 from .service import Brain
 
@@ -52,6 +53,19 @@ def cmd_view(brain: Brain, args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_serve(brain: Brain, args: argparse.Namespace) -> int:
+    httpd = server.serve(server.App(brain.store.home, brain.examples_dir), args.port)
+    url = f"http://localhost:{httpd.server_address[1]}/"
+    print(f"Knowledge hub with sign-in at {url} (this machine only, Ctrl+C stops it)")
+    if not args.no_open:
+        webbrowser.open(url)
+    try:
+        httpd.serve_forever()
+    finally:
+        httpd.server_close()
+    return 0
+
+
 def cmd_mcp(brain: Brain, args: argparse.Namespace) -> int:
     vault = in_repo(args.vault)
     if not vault.is_dir():
@@ -70,12 +84,15 @@ def main(argv: list[str] | None = None) -> int:
     a.add_argument("--tail", type=int, default=30)
     v = sub.add_parser("view", help="the knowledge hub as a read-only HTML page")
     v.add_argument("--no-open", action="store_true", help="write the page without opening a browser")
+    s = sub.add_parser("serve", help="the hub as a local website with sign-in, to test who can read what")
+    s.add_argument("--port", type=int, default=8765)
+    s.add_argument("--no-open", action="store_true", help="start the server without opening a browser")
     m = sub.add_parser("mcp", help="run the knowledge-hub MCP server (stdio)")
     m.add_argument("--vault", default=os.environ.get("BRAIN_VAULT", "demo-vault"), help="the vault notes are read from")
     args = parser.parse_args(argv)
 
     brain = Brain(in_repo(args.home), REPO / "examples")
-    handler = {"status": cmd_status, "audit": cmd_audit, "view": cmd_view, "mcp": cmd_mcp}[args.cmd]
+    handler = {"status": cmd_status, "audit": cmd_audit, "view": cmd_view, "serve": cmd_serve, "mcp": cmd_mcp}[args.cmd]
     try:
         return handler(brain, args)
     except KeyboardInterrupt:

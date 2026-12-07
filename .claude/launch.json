@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "knowledge-hub",
+      "runtimeExecutable": "uv",
+      "runtimeArgs": ["run", "brain", "serve", "--no-open", "--port", "8765"],
+      "port": 8765
+    }
+  ]
+}

@@ -20,7 +20,8 @@ sources ─► demo-vault/raw ─► /vault-ingest ─► demo-vault/wiki ─►
 |---|---|---|
 | **Demo second brain** | `demo-vault/` | An Obsidian-style vault. `raw/` holds seven sources of different kinds; `wiki/` holds the pages written from them. Every page starts with `sharing: no`. |
 | **Knowledge hub** | `brain-data/` (git-ignored) | Nuggets as Markdown, one folder per audience: `private`, `project-team`, `department`, `organisation`. Plus drafts, masked copies of offered notes and the audit trail. |
-| **Viewer** | `brain-data/viewer.html` | A read-only page of the hub, grouped by audience, rewritten after every change. |
+| **Viewer** | `brain-data/viewer.html` | A read-only page of the hub, grouped by audience, rewritten after every change. This file is the owner's own view and holds everything. |
+| **Hub with sign-in** | `uv run brain serve` | The same page as a local website. Sign in as a demo account to see only what that person may read. |
 
 The hub is reached through the `brain-hub` MCP server (`src/brain/mcp_server.py`, registered
 in `.mcp.json`). There is no other way in: no command and no prompt can share a note.
@@ -77,6 +78,28 @@ Each demo page shows one guardrail. Run `/vault-share` on:
    the viewer and in the page's `sharing:` field.
 5. `uv run brain audit` shows IDs, hashes, categories and decisions, with no note text.
 
+### Test who can read what
+
+```bash
+uv run brain serve        # http://localhost:8765, this machine only
+```
+
+Pick an account on the sign-in page. The hub belongs to the vault owner, so audiences are
+relative to them (`src/brain/access.py`):
+
+| Account (demo) | Team, department | Can read |
+|---|---|---|
+| You (vault owner) | Payments, Engineering | everything, including private and drafts |
+| Jonas Dekker | Payments, Engineering | project team, department, organisation |
+| Mia Novak | Catalogue, Engineering | department, organisation |
+| Sam Okafor | Key Accounts, Sales | organisation |
+
+The page is rendered per account on the server; a folder the account may not read is never
+opened, so its text is not in the page (a hidden section shows no count either). The accounts
+are in `examples/accounts.json`; put your own in `brain-data/accounts.json` (same shape,
+exactly one with `"owner": true`). They have no passwords: this tests the audience rules, it
+is not authentication.
+
 ### Your own vault
 
 Point the server at it (`"args": ["run", "brain", "mcp", "--vault", "/path/to/vault"]` in
@@ -104,7 +127,9 @@ vault page ─► raw/ (secrets masked) ─► Extractor ─► Detectors ─►
 | `mcp_server.py` | The knowledge hub's only door: `hub_info`, `hub_propose`, `hub_show`, `hub_edit`, `hub_share`, `hub_reject`, `hub_search` over stdio. Reads notes only from inside the vault. |
 | `.claude/skills/` | `vault-ingest` (source to wiki pages) and `vault-share` (page to hub, you decide per nugget). |
 | `viewer.py` | Read-only HTML snapshot of `wiki/` and `drafts/`. Escapes all nugget text, loads nothing from the network. |
-| `cli.py` | `status`, `audit`, `view` and `mcp` (starts the server). Nothing in it can share. |
+| `access.py` | Which audiences an account may read, relative to the vault owner. Unclear cases see nothing. |
+| `server.py` | `brain serve`: the viewer per signed-in account, on localhost. Read-only, standard library only. |
+| `cli.py` | `status`, `audit`, `view`, `serve` and `mcp` (starts the MCP server). Nothing in it can share. |
 
 See [docs/architecture.md](docs/architecture.md) for the data-flow diagram and state machine.
 
@@ -137,7 +162,8 @@ Stated plainly, as the brief asks. This is **not** "100% secure".
 
 - **Rules only catch what they describe.** They miss names outside the directory, passwords written in prose, paraphrased or non-English injection, and non-English hedging. They also wrongly flag "Always run…" as a claim. Each case is a strict `xfail` test in `tests/test_known_limitations.py`.
 - The rule extractor is weak at finding the actual "lesson", so it caps itself at PROJECT TEAM. In a session, Claude is the extractor; its suggestions are only as good as its reading of the page.
-- The scope folders are local stand-ins for real audiences. There's no identity, access control, encryption at rest or withdrawal yet.
+- The scope folders are local stand-ins for real audiences. `brain serve` applies the audience rules per account, but the accounts are demo accounts without passwords and the files on disk are readable by anyone with access to the machine. There's no real identity, encryption at rest or withdrawal yet.
+- The hub has one owner and one team per account. A nugget shared with "project team" means the owner's team; several projects per person are not modelled.
 - `raw/` and `drafts/` keep personal data (but not secrets) in plain text on your machine. That's your private space, but a real system would encrypt it and delete it after a set time.
 - **The approval prompt depends on the client.** `hub_share` checks `confirm`, but an assistant can set that flag. The independent check is Claude Code asking you to approve the call; a client configured to allow the tool without asking removes it.
 - The audit log can be appended to, but isn't tamper-proof (no hash chain).

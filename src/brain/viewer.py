@@ -3,6 +3,10 @@
 It only reads what the store already wrote (wiki/<scope>/ and drafts/), so it shows the
 scrubbed, secret-masked text and never the raw note. Nugget text is untrusted data: every
 value is HTML-escaped and the page loads nothing from the network.
+
+Two uses. viewer.html on disk is the owner's own snapshot and holds everything. The page
+`brain serve` sends to a signed-in account is rendered with `allowed`, and then the folders
+that account may not read are never opened, so their text cannot be in the page.
 """
 
 from __future__ import annotations
@@ -12,9 +16,9 @@ from datetime import datetime, timezone
 from html import escape
 from pathlib import Path
 
+from .access import DRAFTS, Account
 from .models import Scope
 
-DRAFTS = "DRAFTS"
 AI_HEADING = "## AI suggestion"
 # front-matter key -> label, in display order
 PROVENANCE = [
@@ -67,13 +71,18 @@ def parse(path: Path, group: str) -> Entry:
     return entry
 
 
-def load(home: Path) -> dict[str, list[Entry]]:
-    """Groups in audience order (narrow -> wide), drafts last. Newest first within a group."""
+def load(home: Path, allowed: frozenset[str] | None = None) -> dict[str, list[Entry]]:
+    """Groups in audience order (narrow -> wide), drafts last. Newest first within a group.
+
+    With `allowed`, a group outside it is left out and its folder is not read at all."""
     groups: dict[str, list[Entry]] = {}
     for scope in Scope:
+        if allowed is not None and scope.label not in allowed:
+            continue
         files = sorted((home / "wiki" / scope.folder).glob("*.md"))
         groups[scope.label] = [parse(p, scope.label) for p in files]
-    groups[DRAFTS] = [parse(p, DRAFTS) for p in sorted((home / "drafts").glob("*.md"))]
+    if allowed is None or DRAFTS in allowed:
+        groups[DRAFTS] = [parse(p, DRAFTS) for p in sorted((home / "drafts").glob("*.md"))]
     for entries in groups.values():
         entries.sort(key=lambda e: e.meta.get("decided_at", ""), reverse=True)
     return groups
@@ -109,13 +118,37 @@ def _card(e: Entry) -> str:
     )
 
 
-def render(home: Path) -> str:
-    groups = load(home)
+def _banner(account: Account | None) -> str:
+    if account is None:
+        return (
+            '<p class="who">This file is the vault owner\'s own view and holds everything. To see the hub '
+            "as someone else would, run <code>uv run brain serve</code> and sign in as them.</p>"
+        )
+    role = "vault owner" if account.owner else "reader"
+    return (
+        f'<form class="who" method="post" action="/logout"><span>Signed in as <b>{escape(account.name)}</b> '
+        f"({role}) · team {escape(account.team)} · department {escape(account.department)}</span>"
+        "<button>Switch account</button></form>"
+    )
+
+
+def render(home: Path, account: Account | None = None, allowed: frozenset[str] | None = None) -> str:
+    """The whole hub, or with `account` only the groups in `allowed` (none when it is missing)."""
+    if account is not None and allowed is None:
+        allowed = frozenset()
+    groups = load(home, allowed)
     total = sum(len(v) for v in groups.values())
     chips = '<button class="chip on" data-filter="all">All <b>%d</b></button>' % total
     sections = []
-    for name, entries in groups.items():
+    for name in [*(s.label for s in Scope), DRAFTS]:
         slug = name.lower().replace(" ", "-")
+        if name not in groups:  # no count either: how much is in there is not this account's business
+            sections.append(
+                f'<section class="locked" data-group="{slug}"><h2>{escape(name.title())} '
+                "<small>not visible to this account</small></h2></section>"
+            )
+            continue
+        entries = groups[name]
         chips += f'<button class="chip" data-filter="{slug}">{escape(name.title())} <b>{len(entries)}</b></button>'
         note = "Private drafts, awaiting your decision" if name == DRAFTS else "The folder is the audience"
         cards = "".join(_card(e) for e in entries) or '<p class="empty">Nothing here.</p>'
@@ -123,11 +156,16 @@ def render(home: Path) -> str:
             f'<section data-group="{slug}"><h2>{escape(name.title())} <small>{len(entries)} · {note}</small></h2>{cards}</section>'
         )
     generated = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    if account is None:
+        footer = (f"Generated {generated} from <code>{escape(str(home))}</code>. "
+                  "It is rewritten after every change to the hub; reload to refresh.")
+    else:  # no local path for a reader
+        footer = f"Rendered {generated} for this account. Reload to refresh."
     return (
-        PAGE.replace("{{chips}}", chips)
+        PAGE.replace("{{banner}}", _banner(account))
+        .replace("{{chips}}", chips)
         .replace("{{sections}}", "".join(sections))
-        .replace("{{generated}}", generated)
-        .replace("{{home}}", escape(str(home)))
+        .replace("{{footer}}", footer)
     )
 
 
@@ -186,6 +224,18 @@ PAGE = """<!doctype html>
   .file, .empty, footer { color: var(--muted); font-size: .85rem; }
   .file { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; margin: 0; }
   footer { margin-top: 40px; border-top: 1px solid var(--line); padding-top: 12px; }
+  .who { display: flex; flex-wrap: wrap; gap: 8px 16px; justify-content: space-between; align-items: center;
+         background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px;
+         margin: 0 0 16px; font-size: .9rem; color: var(--muted); }
+  .who b { color: var(--ink); }
+  button { font: inherit; color: inherit; }
+  .who button, .account { background: var(--card); border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
+  .who button { font-size: .85rem; padding: 3px 12px; }
+  .locked h2 { color: var(--muted); }
+  .account { display: block; width: 100%; text-align: left; padding: 12px 16px; margin-bottom: 10px; }
+  .account:hover { border-color: var(--accent); }
+  .account strong { display: block; font-size: 1.05rem; }
+  .account span { display: block; color: var(--muted); font-size: .9rem; }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -193,13 +243,14 @@ PAGE = """<!doctype html>
 <main>
   <h1>Knowledge hub</h1>
   <p class="lede">Read-only view of what has been shared from the vault, grouped by who can read it. Decisions are made with <code>/vault-share</code>, never here.</p>
+  {{banner}}
   <div class="controls">
     <input type="search" id="q" placeholder="Search title, text and tags" aria-label="Search nuggets">
     <div class="chips">{{chips}}</div>
   </div>
   {{sections}}
   <p class="empty" id="none" hidden>No nuggets match.</p>
-  <footer>Generated {{generated}} from <code>{{home}}</code>. It is rewritten after every change to the hub; reload to refresh.</footer>
+  <footer>{{footer}}</footer>
 </main>
 <script>
   const q = document.getElementById('q'), chips = [...document.querySelectorAll('.chip')];
@@ -230,3 +281,5 @@ PAGE = """<!doctype html>
 </body>
 </html>
 """
+
+HEAD = PAGE[: PAGE.index("<body>")]  # same styles and content policy for the sign-in page

@@ -22,7 +22,8 @@ flowchart LR
     SC --> W[(wiki/private<br/>wiki/project-team<br/>wiki/department<br/>wiki/organisation)]
     S --> AUD[(audit.jsonl<br/>IDs, hashes, categories)]
     DEC --> AUD
-    W --> VW[viewer.html<br/>read-only]
+    W --> VW[viewer.html<br/>read-only, owner's view]
+    W --> SRV[brain serve<br/>sign-in, access.py<br/>page per account]
     DEC -->|sets sharing: field| VA
 ```
 
@@ -53,6 +54,6 @@ Decisions are final in this prototype. Withdrawing a shared nugget is a delibera
 - **The model suggests, the rules decide.** Swapping one extractor for another (fixture, Claude, a local LLM) changes
   the quality of suggestions, not the safety guarantees. `test_case5_injection_changes_nothing_by_itself`
   shows a fooled extractor having no effect.
-- **The policy is pure**, so all 82 tests run in about a second with no mocks of the file system.
+- **The policy is pure**, so all 101 tests run in a few seconds with no mocks of the file system.
 - **Markdown plus folders** keeps provenance readable: the original, the AI suggestion and the approved
   version are separate files, and you can inspect them in any editor (or Obsidian).
